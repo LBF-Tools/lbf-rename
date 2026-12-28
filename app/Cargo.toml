@@ -1,0 +1,32 @@
+[package]
+name = "lbf-rename"
+description = "LBF Rename — bulk rename with live preview and undo"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+authors.workspace = true
+repository.workspace = true
+homepage.workspace = true
+
+[[bin]]
+name = "lbfrename"
+path = "src/main.rs"
+
+[lints]
+workspace = true
+
+[dependencies]
+lbf-win = { workspace = true }
+lbf-core = { workspace = true }
+lbf-i18n = { workspace = true }
+lbf-ui = { workspace = true }
+lbf-text = { workspace = true }
+lbf-imaging = { workspace = true }
+lbf-calendar = { workspace = true }
+serde = { workspace = true }
+regex-lite = "0.1"
+windows = { workspace = true, features = ["Win32_Foundation", "Win32_Graphics_Gdi", "Win32_Storage_FileSystem", "Win32_UI_Controls", "Win32_UI_Shell", "Win32_UI_WindowsAndMessaging"] }
+
+[build-dependencies]
+lbf-build = { workspace = true }

@@ -1,0 +1,8 @@
+{
+  "name": "LBF Rename",
+  "exe": "lbfrename",
+  "package": "lbf-rename",
+  "shellextPackage": "",
+  "shellextDll": "",
+  "wingetId": "LBF-Tools.Rename"
+}

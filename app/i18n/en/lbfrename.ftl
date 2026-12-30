@@ -36,12 +36,29 @@ col-folder = Folder
 st-ok = Will rename
 st-same = Unchanged
 st-conflict = Name conflict
-st-invalid = Invalid
 summary = { $total } items · { $ok } will be renamed · { $bad } problems
 bad-regex = The regular expression is not valid.
-confirm = Rename { $count } items?
-done = Renamed { $count } items. “Undo last rename” puts them back.
+confirm = { $n ->
+    [one] Rename 1 item?
+   *[other] Rename { $count } items?
+}
+done = { $n ->
+    [one] Renamed 1 item. “Undo last rename” puts it back.
+   *[other] Renamed { $count } items. “Undo last rename” puts them back.
+}
 done-errors = Renamed { $count } items; { $errors } could not be renamed:
-undone = Restored { $count } names.
+undone = { $n ->
+    [one] Restored 1 name.
+   *[other] Restored { $count } names.
+}
 undo-errors = { $count } items could not be restored (they may have been moved or renamed since).
 integrate = Add “Rename with LBF Rename” to Explorer's right-click menu
+bad-empty = No name left
+bad-long = Name too long
+bad-character = Character not allowed
+bad-end = Ends with a dot or space
+bad-reserved = Name reserved by Windows
+repaired = { $n ->
+    [one] The last rename was interrupted. 1 item has its old name again.
+   *[other] The last rename was interrupted. { $count } items have their old names again.
+}

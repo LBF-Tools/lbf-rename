@@ -57,7 +57,41 @@ fn title_case(s: &str) -> String {
         } else {
             out.extend(c.to_lowercase());
         }
-        start = !c.is_alphanumeric() && c != '\'';
+        start = !c.is_alphanumeric() && !matches!(c, '\'' | '’');
+    }
+    out
+}
+
+/// Replaces every `find`, whatever its case. Compared letter by letter: lower-casing can change a text's length
+/// (İ → i̇), so positions in a lower-cased copy do not fit the original.
+fn replace_ignoring_case(s: &str, find: &str, with: &str) -> String {
+    let want: Vec<char> = find.chars().flat_map(char::to_lowercase).collect();
+    // The length of a match at the start of `rest`.
+    let matched = |rest: &str| -> Option<usize> {
+        let mut left = want.as_slice();
+        for (i, c) in rest.char_indices() {
+            if left.is_empty() {
+                return Some(i);
+            }
+            for l in c.to_lowercase() {
+                left = left.strip_prefix(&[l])?;
+            }
+        }
+        left.is_empty().then_some(rest.len())
+    };
+    let mut out = String::with_capacity(s.len());
+    let mut rest = s;
+    while let Some(c) = rest.chars().next() {
+        match matched(rest) {
+            Some(n) if n > 0 => {
+                out.push_str(with);
+                rest = &rest[n..];
+            }
+            _ => {
+                out.push(c);
+                rest = &rest[c.len_utf8()..];
+            }
+        }
     }
     out
 }
@@ -72,20 +106,7 @@ pub fn new_name(stem: &str, ext: &str, index: usize, r: &Rules, re: Option<&rege
         s = match re {
             Some(re) => re.replace_all(&s, r.replace.as_str()).into_owned(),
             None if r.match_case => s.replace(&r.find, &r.replace),
-            None => {
-                // Case-insensitive plain replace.
-                let lower = s.to_lowercase();
-                let f = r.find.to_lowercase();
-                let mut out = String::new();
-                let mut i = 0;
-                while let Some(p) = lower[i..].find(&f) {
-                    out.push_str(&s[i..i + p]);
-                    out.push_str(&r.replace);
-                    i += p + f.len();
-                }
-                out.push_str(&s[i..]);
-                out
-            }
+            None => replace_ignoring_case(&s, &r.find, &r.replace),
         };
     }
     let chars: Vec<char> = s.chars().collect();
@@ -117,7 +138,7 @@ pub fn new_name(stem: &str, ext: &str, index: usize, r: &Rules, re: Option<&rege
     };
     s = format!("{}{s}{}", expand(&r.prefix), expand(&r.suffix));
     if r.number {
-        let n = r.start + r.step * index as i64;
+        let n = r.start.saturating_add(r.step.saturating_mul(index as i64));
         let num = format!("{n:0width$}", width = r.digits.max(1));
         s = if r.number_suffix { format!("{s}{}{num}", r.separator) } else { format!("{num}{}{s}", r.separator) };
     }
@@ -128,22 +149,56 @@ pub fn new_name(stem: &str, ext: &str, index: usize, r: &Rules, re: Option<&rege
     if e.is_empty() { s } else { format!("{s}.{e}") }
 }
 
+/// Which targets clash, for items (path, target, will be renamed): two with the same target, or a target that is
+/// taken by something that keeps its name. An item that clashes keeps its name too, which can make others clash.
+/// Paths in lower case. `exists` looks at the disk.
+pub fn conflicts(items: &[(String, String, bool)], exists: &dyn Fn(usize) -> bool) -> Vec<bool> {
+    let mut clash = vec![false; items.len()];
+    let mut targets: std::collections::HashMap<&str, usize> = Default::default();
+    for (_, t, moves) in items {
+        *targets.entry(t).or_default() += usize::from(*moves);
+    }
+    let mut stays: std::collections::HashSet<&str> = items.iter().filter(|i| !i.2).map(|i| i.0.as_str()).collect();
+    let sources: std::collections::HashSet<&str> = items.iter().map(|i| i.0.as_str()).collect();
+    loop {
+        let mut changed = false;
+        for (i, (path, target, moves)) in items.iter().enumerate() {
+            if !*moves || clash[i] {
+                continue;
+            }
+            let taken = path != target && (stays.contains(target.as_str()) || (!sources.contains(target.as_str()) && exists(i)));
+            if taken || targets[target.as_str()] > 1 {
+                clash[i] = true;
+                stays.insert(path);
+                changed = true;
+            }
+        }
+        if !changed {
+            return clash;
+        }
+    }
+}
+
+/// Why a name is not allowed (a key for the UI's texts).
 pub fn validate(name: &str) -> Option<&'static str> {
     if name.trim().is_empty() {
-        return Some("empty");
+        return Some("bad-empty");
+    }
+    if name.encode_utf16().count() > 255 {
+        return Some("bad-long");
     }
     if name.chars().any(|c| matches!(c, '\\' | '/' | ':' | '*' | '?' | '"' | '<' | '>' | '|') || (c as u32) < 32) {
-        return Some("invalid character");
+        return Some("bad-character");
     }
     if name.ends_with('.') || name.ends_with(' ') {
-        return Some("ends with a dot or space");
+        return Some("bad-end");
     }
     let base = name.split('.').next().unwrap_or("").to_ascii_uppercase();
     let reserved = [
         "CON", "PRN", "AUX", "NUL", "COM1", "COM2", "COM3", "COM4", "COM5", "COM6", "COM7", "COM8", "COM9", "LPT1", "LPT2", "LPT3", "LPT4", "LPT5", "LPT6",
         "LPT7", "LPT8", "LPT9",
     ];
-    reserved.contains(&base.as_str()).then_some("reserved name")
+    reserved.contains(&base.trim_end()).then_some("bad-reserved")
 }
 
 #[cfg(test)]
@@ -187,7 +242,39 @@ mod tests {
     }
 
     #[test]
+    fn ignoring_case() {
+        let f = |s: &str, find: &str, with: &str| replace_ignoring_case(s, find, with);
+        assert_eq!(f("IMG_1 img_2", "Img_", ""), "1 2");
+        assert_eq!(f("İİb1", "b", "x"), "İİx1");
+        assert_eq!(f("ẞẞB", "ß", "s"), "ssB");
+        assert_eq!(f("МОСКВА москва", "Москва", "M"), "M M");
+        assert_eq!(f("aaa", "aa", "b"), "ba");
+        assert_eq!(f("سلام", "x", "y"), "سلام");
+    }
+
+    #[test]
+    fn numbers_do_not_overflow() {
+        let r = Rules { number: true, start: i64::MAX, step: 2, digits: 1, ..Default::default() };
+        assert!(nn("a", "", 5, &r).starts_with("9223372036854775807"));
+    }
+
+    #[test]
+    fn clashes() {
+        let run = |v: &[(&str, &str, bool)], disk: &[&str]| {
+            let items: Vec<(String, String, bool)> = v.iter().map(|(a, b, m)| (a.to_string(), b.to_string(), *m)).collect();
+            conflicts(&items, &|i| disk.contains(&items[i].1.as_str()))
+        };
+        assert_eq!(run(&[("a", "b", true), ("b", "a", true)], &["a", "b"]), [false, false], "a swap is fine");
+        assert_eq!(run(&[("a", "x", true), ("b", "x", true)], &[]), [true, true], "same target");
+        assert_eq!(run(&[("a", "b", true), ("b", "c", true)], &["a", "b", "c"]), [true, true], "c is taken, so b stays, so a cannot be b");
+        assert_eq!(run(&[("a", "b", true), ("b", "b", false)], &["a", "b"]), [true, false], "b keeps its name");
+        assert_eq!(run(&[("a", "a", true)], &["a"]), [false], "only the case changes");
+    }
+
+    #[test]
     fn validation() {
+        assert_eq!(validate(&"x".repeat(256)), Some("bad-long"));
+        assert!(validate("CON .txt").is_some());
         assert!(validate("a:b").is_some());
         assert!(validate("CON.txt").is_some());
         assert!(validate("name.").is_some());

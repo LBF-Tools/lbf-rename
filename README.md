@@ -15,4 +15,10 @@ update live. Problems are shown before anything happens.
 - **Safe:** invalid names, duplicates and existing files are flagged and skipped; swaps (a↔b) and case-only renames work;
   failures are rolled back; **Undo last rename** puts everything back. Long paths are supported.
 
+## Install
+
+Portable: download the zip from [Releases](https://github.com/LBF-Tools/lbf-rename/releases), extract it anywhere and run
+`lbfrename.exe`. The program is not signed yet, so Windows SmartScreen may warn on first start; `SHA256SUMS` on the release
+page lets you check the download.
+
 MIT License.

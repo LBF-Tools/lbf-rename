@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.1.1 — unreleased
+## 0.1.1 — 2026-12-30
 
 - Fixed: files added from Explorer while a dialog was open were ignored; they are added as soon as it is closed.
 

@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.1 — unreleased
+
+- Fixed: files added from Explorer while a dialog was open were ignored; they are added as soon as it is closed.
+
 ## 0.1.0 — 2026-12-30
 
 - Rule pipeline: transliteration (lbf-text), find/replace (text or regex-lite), remove first/last, tidy spaces, case, before/after with tokens ({date}, {date:jalali}, {taken}, {size}, {w}, {h}, {parent}, {name}), numbering, extension.

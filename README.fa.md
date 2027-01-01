@@ -13,6 +13,17 @@
 **دریافت:** پروندهٔ zip را از [صفحهٔ انتشارها](https://github.com/LBF-Tools/lbf-rename/releases) بگیرید، در هر پوشه‌ای باز کنید و `lbfrename.exe` را
 اجرا کنید. برنامه هنوز امضای دیجیتال ندارد و ویندوز ممکن است بار نخست هشدار دهد.
 
+**حذف برنامه:**
+
+1. اگر **افزودن «تغییر نام با LBF Rename» به منوی راست‌کلیک Explorer** تیک دارد آن را بردارید.
+2. برنامه را ببندید و پوشهٔ آن را پاک کنید.
+3. اگر تنظیمات و داده‌ها را هم نمی‌خواهید، `%APPDATA%\LBF\rename` و `%LOCALAPPDATA%\LBF\rename` را (اگر وجود دارند) پاک کنید.
+
+اگر پرونده‌ای به نام `portable` کنار برنامه باشد، داده‌ها در پوشهٔ `data` همان‌جا هستند. تنظیمات مشترک همهٔ ابزارهای LBF در
+`%APPDATA%\LBF\common.toml` است.
+
+[سیاست امضای کد (Code signing policy)](https://github.com/LBF-Tools/.github/blob/main/CODE_SIGNING.md) · [حریم خصوصی](https://github.com/LBF-Tools/.github/blob/main/PRIVACY.md)
+
 پروانه: MIT
 
 </div>

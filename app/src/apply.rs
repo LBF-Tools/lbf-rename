@@ -129,6 +129,17 @@ pub fn rename_all(pairs: &[(PathBuf, PathBuf)], order: Order, pending: Option<&P
     (journal, errors)
 }
 
+/// Keeps the journal of the last batch for "Undo". If that fails, an older one must not be undone in its place.
+pub fn keep_journal(file: &Path, j: &Journal) {
+    if cfg::save(file, j).is_err() {
+        // It is not replaced because another program held it before: read it again, then it is.
+        let _: Journal = cfg::load(file);
+        if cfg::save(file, j).is_err() {
+            let _ = std::fs::remove_file(file);
+        }
+    }
+}
+
 /// Reverses a journal (renamed → original).
 pub fn undo(j: &Journal, pending: Option<&Path>) -> (Journal, Vec<(PathBuf, String)>) {
     rename_all(&j.done, Order::ShallowestFirst, pending)
@@ -140,6 +151,9 @@ pub fn recover(pending: &Path) -> usize {
         return 0;
     }
     let p: Pending = cfg::load(pending);
+    if p.staged.is_empty() && cfg::save(pending, &p).is_err() {
+        return 0; // another program holds the note: next time
+    }
     let n = p.staged.iter().filter(|(tmp, from)| tmp.exists() && restore(tmp, from).is_some()).count();
     let _ = std::fs::remove_file(pending);
     n
@@ -259,9 +273,28 @@ mod nested_and_failing {
             (d.join(".lbfrename-1-2.tmp"), d.join("c")),
         ];
         cfg::save(&pending, &Pending { staged }).unwrap();
+        // A backup program holds the note: it has to survive.
+        use std::os::windows::fs::OpenOptionsExt;
+        let lock = std::fs::OpenOptions::new().read(true).share_mode(4).open(&pending).unwrap(); // may be deleted, not read
+        assert_eq!(recover(&pending), 0);
+        drop(lock);
         assert_eq!(recover(&pending), 2);
         assert_eq!(names(&d), ["a.txt", "نامه (2).txt", "نامه.txt"]);
         assert_eq!(recover(&pending), 0);
+        let _ = std::fs::remove_dir_all(&d);
+    }
+    #[test]
+    fn undo_is_always_for_the_last_batch() {
+        use std::os::windows::fs::OpenOptionsExt;
+        let d = dir("journal");
+        let file = d.join("undo.toml");
+        let journal = |n: &str| Journal { done: vec![(d.join(n), d.join("before"))] };
+        keep_journal(&file, &journal("one"));
+        let lock = std::fs::OpenOptions::new().read(true).share_mode(0).open(&file).unwrap();
+        assert!(cfg::load::<Journal>(&file).done.is_empty());
+        drop(lock);
+        keep_journal(&file, &journal("two"));
+        assert_eq!(cfg::load::<Journal>(&file).done, journal("two").done);
         let _ = std::fs::remove_dir_all(&d);
     }
     #[test]

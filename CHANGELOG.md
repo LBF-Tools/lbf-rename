@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.1.2 — unreleased
+
+- Fixed: `{w}` and `{h}` were swapped for turned photos (most portrait photos from phones), and empty for pictures with a path of
+  more than 260 characters.
+- "Undo" can no longer bring back an older batch when the note about the last one could not be written at first; the notes for
+  undoing and for repairing a batch that was cut off survive a power cut.
+- Settings survive a power cut; a damaged settings file is kept as `….toml.broken`; and when another program holds the file at
+  the start, it is no longer replaced by the standard settings.
+
 ## 0.1.1 — 2026-12-30
 
 - Fixed: files added from Explorer while a dialog was open were ignored; they are added as soon as it is closed.

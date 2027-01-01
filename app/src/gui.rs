@@ -347,7 +347,7 @@ impl App {
         busy_cursor();
         let (journal, errors) = apply::rename_all(&pairs, Order::DeepestFirst, Some(&self.pending_file()));
         if !journal.done.is_empty() {
-            let _ = cfg::save(&self.paths.data_dir.join("undo.toml"), &journal);
+            apply::keep_journal(&self.paths.data_dir.join("undo.toml"), &journal);
         }
         // Follow the renamed files so further rules apply to the new names.
         for it in &mut self.items {

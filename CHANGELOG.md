@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.1.2 — unreleased
+## 0.1.2 — 2027-01-01
 
 - Fixed: `{w}` and `{h}` were swapped for turned photos (most portrait photos from phones), and empty for pictures with a path of
   more than 260 characters.
